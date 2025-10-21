@@ -1,0 +1,141 @@
+// (I) Generation of Raman spectra (px*py) of mixtures of (r) components.
+
+deletevars
+path="..........\Unmixing\"
+
+n=1000 // Spectrum length (number of wavelengths, i.e., wavenumbers)
+px=5 // Image pixels in X and Y
+py=4
+p=px*py // Total number of image pixels (number of different locations in the heterogeneous sample where a spectrum was measured)
+r=4   // Number of components
+sigma=0.05
+co=vec(0,1,3,16,27,13,15,24,5) // Color scale
+Grafy=0
+// Generating spectra:
+lam=seq(0,2*pi,count=n)
+ini(isp)
+plot(main="Individual spectra, components="+r)
+for(i=1,r)
+{
+a=random(1:3)+0.5
+b=random(1:3)*5+2
+c=random(1:3)*pi/2
+a=rep(1,3)
+s=(a[1]*sin(b[1]*lam+c[1])+a[2]*sin(b[2]*lam+c[2])+a[3]*cos(b[3]*lam+c[3]))
+s=heav(s)*s^2
+s=s+normalr(n)*sigma
+plotadd(s,color=co[i],type="line")
+isp=bind(isp,s)
+}
+// Generating image pixels:
+ini(SP,abu)
+for(i=1,p)
+{
+a=random(1:r);a=a/sum(a)
+s=abs(isp#a+normalr(n)*sigma)
+SP=bind(SP,s)
+abu=bind(abu,a)
+}
+
+export(round(SP,4),path+"SP.txt")
+
+if(Grafy)
+{
+graphsheet(cols=8)
+for(i=1,p)
+{
+plot(sp[,i],type="line",color=4,width=3,main="Mixture spectrum ("+i+")",grid=3)
+}
+}
+cc=cor(isp)-unit(r)
+
+if(Grafy)
+{
+graphsheet(cols=7)
+for(i=1,p)
+{
+plot(100*abu[,i],color=4,type="pointline",main="Mixture Concentrations ("+i+")")
+plotadd(vec(1.01,1.01),vec(0.001,0.999),pttype=0)
+}
+}
+"Maximal Correlation: "+max(abs(cc))
+graphsheet(cols=7)
+pp=PCA(SP,SCREEPLOT=1)
+plot(ln(abs(PP$EIGENVALS)),type="pointline",width=3,ptsize=30,pttype=2,color=24)
+
+//////////////////////////////////////////////////////////////////////////////////////////////
+STOP//////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////
+// Run "Unmixing_03.py"
+
+// (II) Reconstruction of concentrations from the computed matrices "Abundances.txt" and "Endmembers.txt" from Python.
+r=4
+co=vec(0,1,3,16,27,13,15,24,5) // Color scale
+
+//swap=1:r
+swap=rep(0,r)
+swap=1:r
+
+//swap=vec(2,1,3)
+//swap=vec(3,2,1)
+//swap=vec(3,1,2)
+
+import(abu1,path+"Abundances.txt")
+//abu1=abu1[swap,]
+import(end1,path+"Endmembers.txt")
+//end1=end1[,swap]
+SP1=end1#abu1
+graphsheet(cols=4)
+for(i=1,p)
+{
+plot(sp1[,i],color=4,type="line",width=2,main="Mixture Spectrum Fit ("+i+")",labx="Index",laby="Intensity")
+plotadd(sp[,i],type="line")
+}
+
+// Assigning the correct components:
+A0=ABU1
+A1=ABU
+ind=1:r
+for(i=1,r-1)
+{
+cc=cor(transp(bindv(A0,A1[i,])))
+cc1=cc[1:(r-i+1),r+1-i+1]
+cc2=order(-1,cc1)
+cc3=cc2[1]
+swap[i]=ind[cc3]
+A0=A0[-cc3,]
+ind=ind[-cc3]
+}
+swap[r]=IND
+
+
+graphsheet(cols=4)
+for(i=1,p)
+{
+plot(abu1[swap,i]*100,color=3,width=2,type="pointline",ptsize=25,main="Mixture Concentrations ("+i+")",labx="Comp#",laby="Conc%")
+plotadd(abu[,i]*100,width=2,type="pointline",color=4,ptsize=25)
+plotadd(vec(1.01,1.01),vec(0.001,0.999),pttype=0)
+}
+for(i=1,r)
+{
+plot(transp(abu1[i,])*100,color=9,width=2,type="pointline",ptsize=25,main="Mixture Concentrations ("+i+")",labx="X-coord",laby="Conc%")
+}
+plot(main="Mixture Concentrations ("+i+")",labx="X-coord",laby="Conc%")
+for(i=1,r)
+{
+plotadd(transp(abu1[i,])*100,width=2,type="pointline",ptsize=25,color=co[i])
+}
+//apply(abu1,"sum",dir=2)
+PLOTBAR(0.99*transp(abu1), ORIENTATION="VERTCAL", GAP=0, STACK=1, FILL=1,main="Concentration profiles",laby="Fract",labx="X-coord")//,fillcolor=co[1:r])
+
+
+graphsheet(cols=5)
+plot(end1[,swap],type="line",color=co,main="Reconstructed individual spectra")
+plot(isp,type="line",color=co,main="True individual spectra")
+plot(end1[,swap],type="line",color=co,main="True & Reconstructed simulated individual spectra",labx="Wavenumber", laby="Intensity",mainsize=30,labsize=25,LABDESCSIZE=25,width=2)
+plotadd(isp,type="line",color=co,width=5)
+
+plot(axes=0,box=0,main=" ")
+for(i=1:count(swap)){
+plotadd(vec(0,0.6),count(swap)-vec(i,i)+1,type="line",width=15,color=co[i])
+plottextadd(1.1,count(swap)-i+1,"Individual "+i,textsize=30) }
